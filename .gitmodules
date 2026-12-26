@@ -1,0 +1,3 @@
+[submodule "vendor/discobot"]
+	path = vendor/discobot
+	url = https://github.com/iw978599/discobot.git

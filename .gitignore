@@ -1,0 +1,7 @@
+node_modules/
+dist/
+public/waves.bin
+public/sounds/
+test-results/
+playwright-report/
+test/browser/made/
