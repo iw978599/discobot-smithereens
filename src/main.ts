@@ -88,8 +88,16 @@ function drawRecording() {
     pen.fillStyle = '#fbfaf5'; pen.fillRect(a - 6, 0, b - a + 12, height); pen.fillStyle = INK[piece.kind]; wave(pen, sound, piece.start, piece.end - piece.start, a, b - a, height / 2, height * 0.44); pen.restore();
     pen.beginPath(); jag(pen, a, 0, height, piece.start, much); pen.strokeStyle = index === crack ? '#16233f' : '#dfa11c'; pen.lineWidth = index === crack ? 4 : 2.5; pen.stroke();
   });
-  shards.replaceChildren(...pieces.map((piece, index) => h('button', { style: `left:${xOf(piece.start) / width * 100}%;width:${(xOf(piece.end) - xOf(piece.start)) / width * 100}%;--ink:${INK[piece.kind]}`, 'aria-label': `Piece ${index + 1}, ${named(index)}`, title: `${named(index)}`, class: chosen >= 0 && beat.steps[chosen]?.piece === index ? 'here' : '', onClick: () => pressPiece(index) }, String(index + 1))));
-  edges.replaceChildren(...pieces.map((piece, index) => { const edge = h('button', { class: 'edge', style: `left:${xOf(piece.start) / width * 100}%`, role: 'slider', 'aria-label': index ? `Crack before piece ${index + 1}` : 'Start of the loop', 'aria-valuenow': Math.round(piece.start / recording!.rate * 1000), 'aria-valuetext': `${(piece.start / recording!.rate).toFixed(3)} seconds`, 'aria-valuemin': 0, 'aria-valuemax': Math.round(recording!.left.length / recording!.rate * 1000), 'data-edge': index }); return edge; }));
+  // The buttons are kept and only told their new places, so one that is being used stays in use.
+  if (shards.children.length !== pieces.length) {
+    shards.replaceChildren(...pieces.map((_, index) => h('button', { onClick: () => pressPiece(index) }, String(index + 1))));
+    edges.replaceChildren(...pieces.map((_, index) => h('button', { class: 'edge', role: 'slider', 'aria-label': index ? `Crack before piece ${index + 1}` : 'Start of the loop', 'aria-valuemin': 0, 'data-edge': index })));
+  }
+  pieces.forEach((piece, index) => {
+    const shard = shards.children[index] as HTMLElement, edge = edges.children[index] as HTMLElement, a = xOf(piece.start) / width * 100, seconds = piece.start / recording!.rate;
+    shard.style.left = edge.style.left = `${a}%`; shard.style.width = `${xOf(piece.end) / width * 100 - a}%`; shard.title = named(index); shard.setAttribute('aria-label', `Piece ${index + 1}, ${named(index)}`); shard.classList.toggle('here', chosen >= 0 && beat.steps[chosen]?.piece === index);
+    edge.setAttribute('aria-valuenow', String(Math.round(seconds * 1000))); edge.setAttribute('aria-valuetext', `${seconds.toFixed(3)} seconds`); edge.setAttribute('aria-valuemax', String(Math.round(recording!.left.length / recording!.rate * 1000)));
+  });
   mend.disabled = crack < 1; undo.disabled = !past.length;
 }
 // Moving a crack moves only that one; moving the first moves where the loop begins, and the rest stay in the recording.
@@ -99,16 +107,16 @@ function moveCrack(index: number, to: number) {
   const kinds = pieces.map(piece => piece.kind); recut(); if (pieces.length === kinds.length) pieces.forEach((piece, place) => { if (place !== index && place !== index - 1) piece.kind = kinds[place]; });
 }
 edges.addEventListener('pointerdown', event => {
-  const edge = (event.target as HTMLElement).closest<HTMLElement>('[data-edge]'); if (!edge || !recording) return; event.preventDefault();
+  const edge = (event.target as HTMLElement).closest<HTMLElement>('[data-edge]'); if (!edge || !recording) return; event.preventDefault(); edge.focus({ preventScroll: true });
   const index = Number(edge.dataset.edge), box = plate.getBoundingClientRect(), { whole } = span(), first = event.clientX, was = pieces[index].start; let moved = false; crack = index;
   const move = (now: PointerEvent) => { if (!moved && Math.abs(now.clientX - first) < 3) return; if (!moved) { remember(); moved = true; } moveCrack(index, was + (now.clientX - first) / box.width * whole); changed(); };
-  const done = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', done); removeEventListener('pointercancel', done); changed(); requestAnimationFrame(() => requestAnimationFrame(() => edges.querySelector<HTMLElement>(`[data-edge="${index}"]`)?.focus({ preventScroll: true }))); if (!moved && index) say('Drag this crack or use the arrow keys, or take it away with Mend.'); };
+  const done = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', done); removeEventListener('pointercancel', done); changed(); if (!moved && index) say('Drag this crack or use the arrow keys, or take it away with Mend.'); };
   addEventListener('pointermove', move); addEventListener('pointerup', done); addEventListener('pointercancel', done);
 });
 edges.addEventListener('focusin', event => { const index = Number((event.target as HTMLElement).dataset.edge); if (crack !== index) { crack = index; mend.disabled = crack < 1; } });
 edges.addEventListener('keydown', event => {
   const index = Number((event.target as HTMLElement).dataset.edge), by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0; if (Number.isNaN(index)) return;
-  if (by) { event.preventDefault(); act(() => moveCrack(index, pieces[index].start + by * (event.shiftKey ? 0.02 : 0.002) * recording!.rate)); requestAnimationFrame(() => requestAnimationFrame(() => edges.querySelector<HTMLElement>(`[data-edge="${index}"]`)?.focus())); }
+  if (by) { event.preventDefault(); act(() => moveCrack(index, pieces[index].start + by * (event.shiftKey ? 0.02 : 0.002) * recording!.rate)); }
   if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); event.stopPropagation(); mendCrack(); }
 });
 // The steps name pieces by number, so when a crack is made or mended they are renumbered.

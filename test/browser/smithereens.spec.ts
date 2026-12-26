@@ -19,7 +19,7 @@ test('a break is smashed, changed by hand and taken away', async ({ page }, info
   const places = new Set<string>(); for (let look = 0; look < 6; look++) { places.add(await page.locator('.head').evaluateAll(all => all.map(one => (one as HTMLElement).style.left).join())); await page.waitForTimeout(120); } expect(places.size).toBeGreaterThan(3);
   await shot('smashed');
   // By hand: a step is chosen, and the piece pressed next goes there.
-  await step(page, 3).click(); await page.getByRole('button', { name: /^Piece 2, / }).click(); await expect(step(page, 3)).toHaveAttribute('aria-label', /^Step 3, kick 2/);
+  await step(page, 3).click(); await page.getByRole('button', { name: /^Piece 2, / }).click(); await expect(step(page, 3)).toHaveAttribute('aria-label', /^Step 3, kick 2/); await expect(page.getByRole('button', { name: /^Piece 2, / })).toBeFocused();
   await page.getByRole('button', { name: 'Backwards' }).click(); await page.getByRole('button', { name: '3×' }).click(); await expect(step(page, 3)).toHaveAttribute('aria-label', 'Step 3, kick 2, backwards, 3 times'); await shot('step');
   const made = await beatOf(page);
   await page.getByRole('button', { name: 'Stop', exact: true }).click(); await page.waitForTimeout(400); await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-ready', 'true'); await expect.poll(() => beatOf(page)).toBe(made);
