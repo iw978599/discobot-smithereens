@@ -69,8 +69,13 @@ function startOf(sound: Float32Array, near: number, rate: number): number {
   for (let at = from; at < from + 4 * span; at += span) before = Math.max(before, size(at));
   for (let at = from; at < to; at += span) peak = Math.max(peak, size(at));
   if (from === 0 && before > peak * 0.3) before = 0;
-  const bar = before + (peak - before) * 0.12;
-  for (let at = from; at < to; at++) if (Math.abs(sound[at] - (at ? sound[at - 1] : 0)) > bar) return Math.max(0, at - 8);
+  const bar = before + (peak - before) * 0.12, quiet = before * 1.15 + peak * 0.012;
+  for (let at = from; at < to; at++) if (Math.abs(sound[at] - (at ? sound[at - 1] : 0)) > bar) {
+    // Then back to where that climb set out from, which for a soft hit is well before it is loud.
+    let first = at; while (first - span > from && size(first - span) > quiet) first -= span;
+    while (first < at && Math.abs(sound[first] - (first ? sound[first - 1] : 0)) <= quiet) first++;
+    return Math.max(0, first - 8);
+  }
   return near;
 }
 
