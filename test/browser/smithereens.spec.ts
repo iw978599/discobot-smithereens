@@ -16,11 +16,11 @@ test('a break is smashed, changed by hand and taken away', async ({ page }, info
   const played = await beatOf(page);
   await page.getByRole('button', { name: 'Smash', exact: true }).click(); await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
   await expect.poll(() => beatOf(page)).not.toBe(played); await expect(page.locator('.head').first()).toHaveCSS('opacity', '1');
-  const places = new Set<string>(); for (let look = 0; look < 6; look++) { places.add(await page.locator('.head').evaluateAll(all => all.map(one => (one as HTMLElement).style.left).join())); await page.waitForTimeout(120); } expect(places.size).toBeGreaterThan(3);
+  const places = new Set<string>(); await expect.poll(async () => places.add(await page.locator('.head').evaluateAll(all => all.map(one => (one as HTMLElement).style.left).join())).size, { intervals: [120] }).toBeGreaterThan(5);
   await shot('smashed');
   // By hand: a step is chosen, and the piece pressed next goes there.
   await step(page, 3).click(); await page.getByRole('button', { name: /^Piece 2, / }).click(); await expect(step(page, 3)).toHaveAttribute('aria-label', /^Step 3, kick 2/); await expect(page.getByRole('button', { name: /^Piece 2, / })).toBeFocused();
-  await page.getByRole('button', { name: 'Backwards' }).click(); await page.getByRole('button', { name: '3×' }).click(); await expect(step(page, 3)).toHaveAttribute('aria-label', 'Step 3, kick 2, backwards, 3 times'); await shot('step');
+  await page.getByRole('button', { name: 'Backwards', exact: true }).click(); await page.getByRole('button', { name: '3×' }).click(); await expect(step(page, 3)).toHaveAttribute('aria-label', 'Step 3, kick 2, backwards, 3 times'); await shot('step');
   const made = await beatOf(page);
   await page.getByRole('button', { name: 'Stop', exact: true }).click(); await page.waitForTimeout(400); await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-ready', 'true'); await expect.poll(() => beatOf(page)).toBe(made);
   await page.getByRole('button', { name: 'As It Was Played' }).click(); await expect.poll(() => beatOf(page)).toBe(played); await page.getByRole('button', { name: 'Undo' }).click(); await expect.poll(() => beatOf(page)).toBe(made);
@@ -42,6 +42,6 @@ test('cracks are added, moved and mended, and other recordings opened', async ({
   for (let frame = 0; frame < frames; frame++) { const since = frame % (rate / 2); wav.writeInt16LE(Math.round(20000 * Math.exp(-since / 900) * Math.sin(since * 0.9)), 44 + frame * 2); }
   await page.locator('#file').setInputFiles({ name: 'four clicks.wav', mimeType: 'audio/wav', buffer: wav }); await expect(page.getByRole('heading', { name: 'four clicks' })).toBeVisible(); await expect(pieces).toHaveCount(4);
   await page.waitForTimeout(500); await page.reload(); await expect(page.getByRole('heading', { name: 'four clicks' })).toBeVisible();
-  await page.locator('#file').setInputFiles({ name: 'words.wav', mimeType: 'audio/wav', buffer: Buffer.from('not a sound') }); await expect(page.getByRole('status')).toContainText('could not be read');
+  await page.locator('#file').setInputFiles({ name: 'words.wav', mimeType: 'audio/wav', buffer: Buffer.from('not a sound') }); await expect(page.locator('.note')).toContainText('could not be read');
   expect(errors).toEqual([]);
 });

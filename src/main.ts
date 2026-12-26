@@ -100,9 +100,10 @@ function drawRecording() {
   });
   mend.disabled = crack < 1; undo.disabled = !past.length;
 }
+// It stops a little short of where it would be too close to its neighbour to count.
 // Moving a crack moves only that one; moving the first moves where the loop begins, and the rest stay in the recording.
 function moveCrack(index: number, to: number) {
-  const { rate } = recording!, gap = Math.round(0.02 * rate), before = index ? pieces[index - 1].start + gap : 0, after = pieces[index].end - gap, at = Math.round(Math.max(before, Math.min(after, to))), was = pieces[index].start;
+  const { rate } = recording!, gap = Math.ceil(0.021 * rate), before = index ? pieces[index - 1].start + gap : 0, after = pieces[index].end - gap, at = Math.round(Math.max(before, Math.min(after, to))), was = pieces[index].start;
   if (index) cracks = cracks.map(one => (one === was ? at : one)); else pulse = { ...pulse, start: at };
   const kinds = pieces.map(piece => piece.kind); recut(); if (pieces.length === kinds.length) pieces.forEach((piece, place) => { if (place !== index && place !== index - 1) piece.kind = kinds[place]; });
 }
